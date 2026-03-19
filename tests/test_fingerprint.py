@@ -179,17 +179,20 @@ class TestFingerprint(unittest.TestCase):  # pylint: disable=too-many-instance-a
 
     def test_equal_ignores_name_and_year(self) -> None:
         """
-        Mutant test to verify that equality depends on dimensions and pixel
-        matches, not on name or year.
+        Mutant test to verify that fingerprint equality depends on dimensions
+        and pixel matches, not on name or year metadata.
 
         Returns:
             None
         """
-        fp_other_metadata = Fingerprint(
+        Fingerprint.match_threshold = 0.9
+
+        different_metadata_fp = Fingerprint(
             [["A", "B"], ["C", "D"]],
-            "SomeoneElse",
+            "DifferentName",
             1999,
             2,
             2
         )
-        self.assertTrue(self.base_fp == fp_other_metadata)
+
+        self.assertTrue(self.base_fp == different_metadata_fp)
