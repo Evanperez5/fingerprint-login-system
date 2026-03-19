@@ -2,8 +2,8 @@
 Tests for the Login class.
 """
 
-import unittest
 import sys
+import unittest
 
 sys.path.append(".")
 from src.fingerprint import Fingerprint
@@ -22,15 +22,14 @@ class TestLogin(unittest.TestCase):
         """
         Fingerprint.match_threshold = 0.9
 
-        original_data = [["A", "B"], ["C", "D"]]
+        good_data = [["A", "B"], ["C", "D"]]
         bad_data = [["X", "Y"], ["Z", "W"]]
+        partial_data = [["A", "B"], ["C", "X"]]
 
-        self.original = Fingerprint(original_data, "User", 2025, 2, 2)
-        self.good = Fingerprint(original_data, "User", 2025, 2, 2)
+        self.original = Fingerprint(good_data, "User", 2025, 2, 2)
+        self.good = Fingerprint(good_data, "User", 2025, 2, 2)
         self.bad = Fingerprint(bad_data, "User", 2025, 2, 2)
-        self.partial = Fingerprint([["A", "B"], ["C", "X"]], "User", 2025, 2, 2)
-
-        self.login = Login(self.original, max_tries=2)
+        self.partial = Fingerprint(partial_data, "User", 2025, 2, 2)
 
     def test_successful_authentication_returns_true(self) -> None:
         """
@@ -39,82 +38,89 @@ class TestLogin(unittest.TestCase):
         Returns:
             None
         """
-        self.assertTrue(self.login.authenticate(self.good))
+        login = Login(self.original, max_tries=2)
+        self.assertTrue(login.authenticate(self.good))
 
-    def test_failed_authentication_returns_false(self) -> None:
+    def test_failed_authentication_returns_false_before_lockout(self) -> None:
         """
-        Test that a failed authentication before lockout returns False.
+        Test that a failed authentication returns False before lockout.
 
         Returns:
             None
         """
-        self.assertFalse(self.login.authenticate(self.bad))
+        login = Login(self.original, max_tries=2)
+        self.assertFalse(login.authenticate(self.bad))
 
-    def test_authenticate_raises_after_reaching_max_tries(self) -> None:
+    def test_second_failure_raises_at_max_tries(self) -> None:
         """
-        Test that authentication raises MaxTriesExceededError after max tries.
+        Test that the failure reaching max tries raises MaxTriesExceededError.
 
         Returns:
             None
         """
-        self.login.authenticate(self.bad)
+        login = Login(self.original, max_tries=2)
+        self.assertFalse(login.authenticate(self.bad))
 
         with self.assertRaises(MaxTriesExceededError):
-            self.login.authenticate(self.bad)
+            login.authenticate(self.bad)
 
-    def test_authenticate_raises_when_already_locked_out(self) -> None:
+    def test_already_locked_out_raises_even_for_good_fingerprint(self) -> None:
         """
-        Test that authentication raises MaxTriesExceededError when already locked out.
+        Test that once locked out, authenticate raises before comparing fingerprints.
 
         Returns:
             None
         """
-        self.login.authenticate(self.bad)
+        login = Login(self.original, max_tries=1)
 
         with self.assertRaises(MaxTriesExceededError):
-            self.login.authenticate(self.bad)
+            login.authenticate(self.bad)
 
         with self.assertRaises(MaxTriesExceededError):
-            self.login.authenticate(self.good)
+            login.authenticate(self.good)
 
     def test_success_resets_failed_attempts(self) -> None:
         """
-        Mutant test to verify that a successful login resets failed attempts.
+        Test that a successful authentication resets the failed attempt count.
 
         Returns:
             None
         """
-        self.assertFalse(self.login.authenticate(self.bad))
-        self.assertTrue(self.login.authenticate(self.good))
-        self.assertFalse(self.login.authenticate(self.bad))
+        login = Login(self.original, max_tries=2)
 
-    def test_authenticate_uses_given_threshold_boundary(self) -> None:
-        """
-        Mutant test to verify that authenticate uses the provided threshold exactly.
+        self.assertFalse(login.authenticate(self.bad))
+        self.assertTrue(login.authenticate(self.good))
+        self.assertFalse(login.authenticate(self.bad))
 
-        Returns:
-            None
+    def test_authenticate_uses_passed_threshold_for_partial_match_true(self) -> None:
         """
-        self.assertTrue(self.login.authenticate(self.partial, match_threshold=0.75))
-
-    def test_success_after_failure_does_not_lock_out_next_failure(self) -> None:
-        """
-        Mutant test to verify that a success prevents prior failures from causing
-        immediate lockout.
+        Test that authenticate uses the passed threshold when a partial match should pass.
 
         Returns:
             None
         """
-        self.assertFalse(self.login.authenticate(self.bad))
-        self.assertTrue(self.login.authenticate(self.good))
-        self.assertFalse(self.login.authenticate(self.bad))
+        login = Login(self.original, max_tries=2)
+        self.assertTrue(login.authenticate(self.partial, match_threshold=0.75))
 
-    def test_threshold_change_persists_for_current_authentication_call(self) -> None:
+    def test_authenticate_uses_passed_threshold_for_partial_match_false(self) -> None:
         """
-        Mutant test to verify that the threshold passed into authenticate is applied
-        before the equality check.
+        Test that authenticate uses the passed threshold when a partial match should fail.
 
         Returns:
             None
         """
-        self.assertFalse(self.login.authenticate(self.partial, match_threshold=0.76))
+        login = Login(self.original, max_tries=2)
+        self.assertFalse(login.authenticate(self.partial, match_threshold=0.76))
+
+    def test_success_after_failure_prevents_immediate_lockout_on_next_failure(self) -> None:
+        """
+        Test that a success after a failure prevents immediate lockout on the next failure.
+
+        Returns:
+            None
+        """
+        login = Login(self.original, max_tries=2)
+
+        self.assertFalse(login.authenticate(self.bad))
+        self.assertTrue(login.authenticate(self.good))
+        self.assertFalse(login.authenticate(self.bad))
