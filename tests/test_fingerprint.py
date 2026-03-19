@@ -2,6 +2,8 @@
 Tests for the Fingerprint class.
 """
 
+import os
+import tempfile
 import unittest
 import sys
 
@@ -10,7 +12,7 @@ from src.fingerprint import Fingerprint
 
 
 class TestFingerprint(unittest.TestCase):
-    """Test suite for Fingerprint class."""
+    """Test suite for the Fingerprint class."""
 
     def setUp(self) -> None:
         """
@@ -31,7 +33,7 @@ class TestFingerprint(unittest.TestCase):
 
     def test_str(self) -> None:
         """
-        Test string representation of fingerprint.
+        Test the string representation of a fingerprint.
 
         Returns:
             None
@@ -40,6 +42,42 @@ class TestFingerprint(unittest.TestCase):
             str(self.fp1),
             "Fingerprint for: Test. Year recorded: 2025"
         )
+
+    def test_rows_property(self) -> None:
+        """
+        Test that the rows property returns the correct value.
+
+        Returns:
+            None
+        """
+        self.assertEqual(self.fp1.rows, 2)
+
+    def test_cols_property(self) -> None:
+        """
+        Test that the cols property returns the correct value.
+
+        Returns:
+            None
+        """
+        self.assertEqual(self.fp1.cols, 2)
+
+    def test_name_property(self) -> None:
+        """
+        Test that the name property returns the correct value.
+
+        Returns:
+            None
+        """
+        self.assertEqual(self.fp1.name, "Test")
+
+    def test_year_property(self) -> None:
+        """
+        Test that the year property returns the correct value.
+
+        Returns:
+            None
+        """
+        self.assertEqual(self.fp1.year, 2025)
 
     def test_equal_true(self) -> None:
         """
@@ -61,7 +99,7 @@ class TestFingerprint(unittest.TestCase):
 
     def test_not_fingerprint(self) -> None:
         """
-        Test comparison with non-Fingerprint object.
+        Test comparison with a non-Fingerprint object.
 
         Returns:
             None
@@ -70,33 +108,108 @@ class TestFingerprint(unittest.TestCase):
 
     def test_dimension_mismatch(self) -> None:
         """
-        Test inequality when dimensions differ.
+        Test inequality when fingerprint dimensions differ.
 
         Returns:
             None
         """
-        fp_diff = Fingerprint([["A"]], "Test", 2025, 1, 1)
-        self.assertFalse(self.fp1 == fp_diff)
+        different_fp = Fingerprint([["A"]], "Test", 2025, 1, 1)
+        self.assertFalse(self.fp1 == different_fp)
 
-    def test_threshold_effect(self) -> None:
+    def test_data_is_copied(self) -> None:
         """
-        Mutant test: ensure threshold affects equality result.
+        Test that the constructor stores a copy of the data rather than an alias.
 
         Returns:
             None
         """
-        Fingerprint.match_threshold = 1.0
-        self.assertFalse(self.fp1 == self.fp3)
+        original_data = [["A", "B"], ["C", "D"]]
+        fingerprint = Fingerprint(original_data, "Mini", 2025, 2, 2)
+        original_data[0][0] = "Z"
 
-    def test_partial_match(self) -> None:
+        expected = Fingerprint([["A", "B"], ["C", "D"]], "Mini", 2025, 2, 2)
+        self.assertTrue(fingerprint == expected)
+
+    def test_invalid_row_count_raises(self) -> None:
         """
-        Mutant test: verify partial match passes at lower threshold.
+        Test that an incorrect number of rows raises ValueError.
 
         Returns:
             None
         """
-        data_partial = [["A", "B"], ["C", "X"]]
-        fp_partial = Fingerprint(data_partial, "Test", 2025, 2, 2)
+        with self.assertRaises(ValueError):
+            Fingerprint([["A", "B"]], "Bad", 2025, 2, 2)
 
+    def test_invalid_col_count_raises(self) -> None:
+        """
+        Test that an incorrect number of columns raises ValueError.
+
+        Returns:
+            None
+        """
+        with self.assertRaises(ValueError):
+            Fingerprint([["A"], ["B"]], "Bad", 2025, 2, 2)
+
+    def test_from_file_reads_metadata_and_trims_whitespace(self) -> None:
+        """
+        Test that from_file reads metadata and ignores whitespace in pixel data.
+
+        Returns:
+            None
+        """
+        file_contents = "\n".join([
+            "Mini",
+            "2025",
+            "2",
+            "3",
+            "A B C   ",
+            "D\tE F"
+        ])
+
+        with tempfile.NamedTemporaryFile(
+            "w",
+            delete=False,
+            encoding="utf-8"
+        ) as temp_file:
+            temp_file.write(file_contents)
+            temp_name = temp_file.name
+
+        try:
+            fingerprint = Fingerprint.from_file(temp_name)
+            expected = Fingerprint(
+                [["A", "B", "C"], ["D", "E", "F"]],
+                "Mini",
+                2025,
+                2,
+                3
+            )
+
+            self.assertEqual(fingerprint.name, "Mini")
+            self.assertEqual(fingerprint.year, 2025)
+            self.assertEqual(fingerprint.rows, 2)
+            self.assertEqual(fingerprint.cols, 3)
+            self.assertTrue(fingerprint == expected)
+        finally:
+            os.remove(temp_name)
+
+    def test_threshold_boundary_equal_to_threshold_returns_true(self) -> None:
+        """
+        Mutant test to verify that equality uses greater-than-or-equal comparison.
+
+        Returns:
+            None
+        """
         Fingerprint.match_threshold = 0.75
-        self.assertTrue(self.fp1 == fp_partial)
+        partial_fp = Fingerprint([["A", "B"], ["C", "X"]], "Test", 2025, 2, 2)
+        self.assertTrue(self.fp1 == partial_fp)
+
+    def test_one_pixel_difference_fails_with_higher_threshold(self) -> None:
+        """
+        Mutant test to verify that one different pixel can fail at a stricter threshold.
+
+        Returns:
+            None
+        """
+        Fingerprint.match_threshold = 0.76
+        partial_fp = Fingerprint([["A", "B"], ["C", "X"]], "Test", 2025, 2, 2)
+        self.assertFalse(self.fp1 == partial_fp)
