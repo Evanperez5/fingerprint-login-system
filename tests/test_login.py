@@ -81,7 +81,7 @@ class TestLogin(unittest.TestCase):
 
     def test_success_resets_failed_attempts(self) -> None:
         """
-        Test that a successful authentication resets the failed attempt count.
+        Mutant test to verify that a successful authentication resets failed attempts.
 
         Returns:
             None
@@ -94,7 +94,8 @@ class TestLogin(unittest.TestCase):
 
     def test_authenticate_uses_passed_threshold_for_partial_match_true(self) -> None:
         """
-        Test that authenticate uses the passed threshold when a partial match should pass.
+        Mutant test to verify that authenticate uses the passed threshold when a
+        partial match should pass.
 
         Returns:
             None
@@ -104,7 +105,8 @@ class TestLogin(unittest.TestCase):
 
     def test_authenticate_uses_passed_threshold_for_partial_match_false(self) -> None:
         """
-        Test that authenticate uses the passed threshold when a partial match should fail.
+        Mutant test to verify that authenticate uses the passed threshold when a
+        partial match should fail.
 
         Returns:
             None
@@ -114,7 +116,8 @@ class TestLogin(unittest.TestCase):
 
     def test_success_after_failure_prevents_immediate_lockout_on_next_failure(self) -> None:
         """
-        Test that a success after a failure prevents immediate lockout on the next failure.
+        Mutant test to verify that a success prevents prior failures from causing
+        immediate lockout on the next failure.
 
         Returns:
             None

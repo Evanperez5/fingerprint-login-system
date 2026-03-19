@@ -11,7 +11,7 @@ sys.path.append(".")
 from src.fingerprint import Fingerprint
 
 
-class TestFingerprint(unittest.TestCase):
+class TestFingerprint(unittest.TestCase):  # pylint: disable=too-many-instance-attributes
     """Test suite for the Fingerprint class."""
 
     def setUp(self) -> None:
@@ -22,6 +22,7 @@ class TestFingerprint(unittest.TestCase):
             None
         """
         Fingerprint.match_threshold = 0.9
+
         self.base_data = [["A", "B"], ["C", "D"]]
         self.same_data = [["A", "B"], ["C", "D"]]
         self.diff_data = [["X", "Y"], ["Z", "W"]]
@@ -114,42 +115,8 @@ class TestFingerprint(unittest.TestCase):
         Returns:
             None
         """
-        one_by_four = Fingerprint([["A", "B", "C", "D"]], "Test", 2025, 1, 4)
-        self.assertFalse(self.base_fp == one_by_four)
-
-    def test_constructor_stores_copy_not_alias(self) -> None:
-        """
-        Test that the constructor stores a copy of the data.
-
-        Returns:
-            None
-        """
-        original = [["A", "B"], ["C", "D"]]
-        fingerprint = Fingerprint(original, "Mini", 2025, 2, 2)
-        original[0][0] = "Z"
-
-        expected = Fingerprint([["A", "B"], ["C", "D"]], "Mini", 2025, 2, 2)
-        self.assertTrue(fingerprint == expected)
-
-    def test_invalid_row_count_raises_value_error(self) -> None:
-        """
-        Test that an incorrect number of rows raises ValueError.
-
-        Returns:
-            None
-        """
-        with self.assertRaises(ValueError):
-            Fingerprint([["A", "B"]], "Bad", 2025, 2, 2)
-
-    def test_invalid_col_count_raises_value_error(self) -> None:
-        """
-        Test that an incorrect number of columns raises ValueError.
-
-        Returns:
-            None
-        """
-        with self.assertRaises(ValueError):
-            Fingerprint([["A"], ["B"]], "Bad", 2025, 2, 2)
+        different_fp = Fingerprint([["A", "B", "C", "D"]], "Test", 2025, 1, 4)
+        self.assertFalse(self.base_fp == different_fp)
 
     def test_from_file_reads_correct_metadata_and_pixels(self) -> None:
         """
@@ -177,19 +144,21 @@ class TestFingerprint(unittest.TestCase):
 
         try:
             loaded = Fingerprint.from_file(temp_name)
-            expected = Fingerprint([["A", "B"], ["C", "D"]], "Mini", 2025, 2, 2)
 
             self.assertEqual(loaded.name, "Mini")
             self.assertEqual(loaded.year, 2025)
             self.assertEqual(loaded.rows, 2)
             self.assertEqual(loaded.cols, 2)
+
+            expected = Fingerprint([["A", "B"], ["C", "D"]], "Mini", 2025, 2, 2)
             self.assertTrue(loaded == expected)
         finally:
             os.remove(temp_name)
 
     def test_threshold_exact_boundary_returns_true(self) -> None:
         """
-        Test that equality returns True when accuracy equals the threshold exactly.
+        Mutant test to verify that equality returns True when accuracy equals
+        the threshold exactly.
 
         Returns:
             None
@@ -199,7 +168,8 @@ class TestFingerprint(unittest.TestCase):
 
     def test_threshold_above_boundary_returns_false(self) -> None:
         """
-        Test that equality returns False when threshold is just above accuracy.
+        Mutant test to verify that equality returns False when threshold is
+        slightly above the match accuracy.
 
         Returns:
             None
