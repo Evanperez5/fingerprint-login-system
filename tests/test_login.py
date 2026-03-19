@@ -128,14 +128,15 @@ class TestLogin(unittest.TestCase):
         self.assertTrue(login.authenticate(self.good))
         self.assertFalse(login.authenticate(self.bad))
 
-    def test_threshold_applied_before_comparison(self) -> None:
+    def test_authenticate_resets_threshold_each_call(self) -> None:
         """
-        Mutant test to verify that the threshold is set before comparison occurs.
+        Mutant test to verify that authenticate applies the threshold argument
+        on every call instead of reusing an old threshold value.
 
         Returns:
             None
         """
-        login = Login(self.original, max_tries=2)
+        login = Login(self.original, max_tries=3)
 
-        # If threshold is NOT set before comparison, this would fail
         self.assertTrue(login.authenticate(self.partial, match_threshold=0.75))
+        self.assertFalse(login.authenticate(self.partial, match_threshold=0.9))

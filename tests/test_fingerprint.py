@@ -176,3 +176,20 @@ class TestFingerprint(unittest.TestCase):  # pylint: disable=too-many-instance-a
         """
         Fingerprint.match_threshold = 0.76
         self.assertFalse(self.base_fp == self.partial_fp)
+
+    def test_equal_ignores_name_and_year(self) -> None:
+        """
+        Mutant test to verify that equality depends on dimensions and pixel
+        matches, not on name or year.
+
+        Returns:
+            None
+        """
+        fp_other_metadata = Fingerprint(
+            [["A", "B"], ["C", "D"]],
+            "SomeoneElse",
+            1999,
+            2,
+            2
+        )
+        self.assertTrue(self.base_fp == fp_other_metadata)
