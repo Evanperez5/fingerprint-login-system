@@ -196,3 +196,39 @@ class TestFingerprint(unittest.TestCase):  # pylint: disable=too-many-instance-a
         )
 
         self.assertTrue(self.base_fp == different_metadata_fp)
+
+    def test_equal_false_when_rows_match_but_cols_differ(self) -> None:
+        """
+        Mutant test to verify that equality returns False when the number of rows
+        matches but the number of columns differs.
+
+        Returns:
+            None
+        """
+        same_rows_diff_cols = Fingerprint(
+            [["A", "B", "X"], ["C", "D", "Y"]],
+            "Test",
+            2025,
+            2,
+            3
+        )
+
+        self.assertFalse(self.base_fp == same_rows_diff_cols)
+
+    def test_equal_false_when_cols_match_but_rows_differ(self) -> None:
+        """
+        Mutant test to verify that equality returns False when the number of columns
+        matches but the number of rows differs.
+
+        Returns:
+            None
+        """
+        same_cols_diff_rows = Fingerprint(
+            [["A", "B"], ["C", "D"], ["X", "Y"]],
+            "Test",
+            2025,
+            3,
+            2
+        )
+
+        self.assertFalse(self.base_fp == same_cols_diff_rows)
